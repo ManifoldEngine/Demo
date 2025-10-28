@@ -1,9 +1,8 @@
-
 local locations = require("locations")
 local mani = require("Engine.Scripts.mani")
 
 -- your project name here
-local projectName = "Template"
+local projectName = "Demo"
 local workspaceName = "Manifold"
 
 mani.workspace.setup(workspaceName, projectName)
