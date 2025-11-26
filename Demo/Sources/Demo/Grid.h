@@ -16,4 +16,5 @@ namespace GridStatics
 	Mani::SizeT worldToGrid(const Mani::Vec3f& position, const Grid& grid);
 
 	Mani::Vec3f gridToWorld(Mani::SizeT index, const Grid& grid);
+	Mani::Vec3f gridToWorld(Mani::Vec2i cellXY, const Grid& grid);
 }

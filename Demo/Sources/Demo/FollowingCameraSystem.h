@@ -12,4 +12,5 @@ public:
 
 protected:
     virtual void onInitialize(Mani::ECS::Registry& registry, Mani::World& world) override;
+    virtual void onDeinitialize(Mani::ECS::Registry& registry, Mani::World& world) override;
 };

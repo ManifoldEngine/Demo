@@ -2,6 +2,7 @@
 
 #include <Core/Async/Parallel.h>
 #include <Demo/Movement.h>
+#include <Demo/Constants.h>
 
 void SpriteDirectionSystem::tick(Mani::ECS::Registry& registry)
 {
@@ -10,15 +11,15 @@ void SpriteDirectionSystem::tick(Mani::ECS::Registry& registry)
 	{
 		const Movement& movement = registry.getRef<Movement>(entityId);
 		Mani::Scale& scale = registry.getRef<Mani::Scale>(entityId);
-
-		const bool goingRight = (Mani::VEC3F::RIGHT.x * movement.velocity.x) > 0.f;
-		const bool goingLeft = (Mani::VEC3F::RIGHT.x * movement.velocity.x) < 0.f;
-		if (goingRight)
+		const float relativeX = Mani::VEC3F::RIGHT.x * movement.force.x;
+		if (relativeX > Gameplay::MINIMUM_VELOCITY)
 		{
+			// right
 			scale.value.x = Mani::VEC3F::RIGHT.x;
 		}
-		else if (goingLeft)
+		else if (relativeX < -Gameplay::MINIMUM_VELOCITY)
 		{
+			// left
 			scale.value.x = Mani::VEC3F::LEFT.x;
 		}
 	});

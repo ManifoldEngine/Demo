@@ -5,6 +5,7 @@
 #include <Core/ManiTime.h>
 
 #include <Demo/Movement.h>
+#include <Demo/Constants.h>
 
 #include <ManiMaths/Fwd.h>
 
@@ -18,16 +19,27 @@ void MovementSystem::tick(Mani::ECS::Registry& registry)
 		Mani::Position& position = registry.getRef<Mani::Position>(entityId);
 		Movement& movement = registry.getRef<Movement>(entityId);
 
-		movement.acceleration += movement.force / movement.mass;
-		movement.force = Mani::VEC3F::ZERO;
+		MANI_ASSERT(movement.mass >  FLT_EPSILON, "Mass cannot be 0");
+		Mani::Vec3f acceleration = movement.force / movement.mass;
+		if (!movement.isFalling)
+		{
+			const float speedSquared = movement.velocity.lengthSquared();
+			if (speedSquared < Gameplay::MINIMUM_VELOCITY)
+			{
+				movement.velocity = Mani::VEC3F::ZERO;
+			}
+			else 
+			{
+				acceleration -= movement.velocity.normalize() * (movement.groundFriction * movement.mass * Gameplay::GRAVITY_FORCE);
+			}
+		}
+		
+		movement.velocity += acceleration * time.delta;
 
-		movement.velocity += movement.acceleration * time.delta;
-		movement.velocity.x *= Mani::Math::pow(1.f - movement.groundFriction, time.delta);
-
-
-		movement.velocity = Mani::clampLenght(movement.velocity, 0.f, movement.maxSpeed);
+		movement.velocity.x = Mani::Math::clamp(movement.velocity.x, -movement.maxSpeed, movement.maxSpeed);
 		position.value += movement.velocity * time.delta;
 
-		movement.acceleration = Mani::VEC3F::ZERO;
+		// clear forces
+		movement.force = Mani::VEC3F::ZERO;
 	});
 }

@@ -5,7 +5,11 @@
 
 #include <FMod/FModSystem.h>
 
-#include <Demo/GameSystem.h>
+#if MANI_DEBUG
+#include <ManImGui/ManImGuiSystem.h>
+#endif
+
+#include <Demo/AppSystem.h>
           
 #if !MANI_CONSOLE_APP && MANI_WINDOWS
 #include <windows.h>
@@ -27,7 +31,10 @@ int WinMain(
     world.createSystem<Mani::OpenGLSystem>()            // window
          .createSystem<Mani::OpenGL3DRendererSystem>()  // rendering
          .createSystem<Mani::FModSystem>()              // sound
-         .createSystem<GameSystem>();
+#if MANI_DEBUG
+         .createSystem<Mani::ManImGuiSystem>()
+#endif
+         .createSystem<AppSystem>();
 
     app.run();
 

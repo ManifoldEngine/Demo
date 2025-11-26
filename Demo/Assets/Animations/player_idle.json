@@ -1,0 +1,9 @@
+{
+    "name": "player_idle",
+    "duration": 0.1,
+    "frames": [
+        {
+            "texturePath": "Demo/Assets/Textures/Characters/character046.png"
+        }
+    ]
+}

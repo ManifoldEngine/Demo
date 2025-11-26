@@ -26,3 +26,12 @@ Mani::Vec3f GridStatics::gridToWorld(Mani::SizeT index, const Grid& grid)
 		grid.origin.z,
 	};
 }
+
+Mani::Vec3f GridStatics::gridToWorld(Mani::Vec2i cellXY, const Grid& grid)
+{
+	return Mani::Vec3f{
+		grid.origin.x + cellXY.x * grid.cellSize,
+		grid.origin.y + cellXY.y * grid.cellSize,
+		grid.origin.z,
+	};
+}

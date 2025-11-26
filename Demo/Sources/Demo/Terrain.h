@@ -9,6 +9,7 @@ struct Terrain
 
 struct Ground { };
 struct Air { };
+struct Underground{};
 
 namespace TerrainStatics
 {

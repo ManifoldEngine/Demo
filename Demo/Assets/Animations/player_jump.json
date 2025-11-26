@@ -1,0 +1,15 @@
+{
+    "name": "player_jump",
+    "duration": 0.7,
+    "frames": [
+        {
+            "texturePath": "Demo/Assets/Textures/Characters/character050.png"
+        },
+        {
+            "texturePath": "Demo/Assets/Textures/Characters/character051.png"
+        },
+        {
+            "texturePath": "Demo/Assets/Textures/Characters/character052.png"
+        }
+    ]
+}

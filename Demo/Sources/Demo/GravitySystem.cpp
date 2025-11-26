@@ -1,8 +1,7 @@
 #include "GravitySystem.h"
 #include <Core/Async/Parallel.h>
 #include <Demo/Movement.h>
-
-constexpr float GRAVITY_FORCE = 9.8f;
+#include <Demo/Constants.h>
 
 void GravitySystem::tick(Mani::ECS::Registry& registry)
 {
@@ -10,6 +9,6 @@ void GravitySystem::tick(Mani::ECS::Registry& registry)
 	Mani::parallelFor(view, [&](const auto entityId, size_t threadIndex) 
 	{
 		Movement& movement = registry.getRef<Movement>(entityId);
-		movement.force += Mani::VEC3F::DOWN * GRAVITY_FORCE;
+		movement.force += Mani::VEC3F::DOWN * Gameplay::GRAVITY_FORCE;
 	});
 }

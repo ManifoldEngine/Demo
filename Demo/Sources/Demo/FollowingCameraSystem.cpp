@@ -7,17 +7,19 @@
 
 #include <Demo/Player.h>
 #include <Demo/PlayerSystem.h>
+#include <Demo/Movement.h>
 
 #include <ManiMaths/Fwd.h>
-
-using namespace Mani;
 
 constexpr float MINIMUM_DISTANCE = 0.f;
 constexpr float MAXIMUM_DISTANCE = 1.f;
 constexpr float MINIMUM_SPEED = 0.f;
 constexpr float MAXIMUM_SPEED = 5.f;
 
-constexpr float Z_OFFSET = 1.f;
+constexpr float Y_OFFSET = 2.75f;
+constexpr float X_OFFSET = 1.5f;
+constexpr float MAXIMUM_Y = 9.f;
+constexpr float MINIMUM_Y = 5.f;
 
 struct FollowingCamera
 {
@@ -26,7 +28,7 @@ struct FollowingCamera
 
 void FollowingCameraSystem::onInitialize(Mani::ECS::Registry& registry, Mani::World& world)
 {
-	world.initializeDependency<CameraSystem>();
+	world.initializeDependency<Mani::CameraSystem>();
 	world.initializeDependency<PlayerSystem>();
 
 	Mani::ECS::View<Player> playerView(registry);
@@ -37,20 +39,36 @@ void FollowingCameraSystem::onInitialize(Mani::ECS::Registry& registry, Mani::Wo
 	registry.add<FollowingCamera>(cameraId, playerId);
 }
 
+void FollowingCameraSystem::onDeinitialize(Mani::ECS::Registry& registry, Mani::World& world)
+{
+	Mani::ECS::EntityId cameraId = Mani::CameraStatics::getMainCameraId(registry);
+	registry.remove<FollowingCamera>(cameraId);
+}
+
 void FollowingCameraSystem::tick(Mani::ECS::Registry& registry)
 {
-	const Time& time = *registry.getSingle<Time>();
+	const Mani::Time& time = *registry.getSingle<Mani::Time>();
 	Mani::ECS::View<FollowingCamera, Mani::Position> view(registry);
 	for (const auto entityId : view)
 	{
 		const FollowingCamera& followingCamera = registry.getRef<FollowingCamera>(entityId);
 		Mani::Position& cameraPosition = registry.getRef<Mani::Position>(entityId);
+		if (!registry.isValid(followingCamera.targetId))
+		{
+			// player might have been destroyed because of a game over
+			continue;
+		}
+
 		const Mani::Position& targetPosition = registry.getRef<Mani::Position>(followingCamera.targetId);
-	
-		Vec3f target = targetPosition.value;
+		const Movement& movement = registry.getRef<Movement>(followingCamera.targetId);
+		const float xVelocity = movement.force.normalize().x;
+		Mani::Vec3f target = targetPosition.value;
+		target.x += xVelocity * X_OFFSET;
+		target.y += Y_OFFSET;
+		target.y = Mani::Math::clamp(target.y, MINIMUM_Y, MAXIMUM_Y);
 		target.z = cameraPosition.value.z;
 
-		const Vec3f delta = target - cameraPosition.value;
+		const Mani::Vec3f delta = target - cameraPosition.value;
 		const float length = delta.length();
 		if (length <= .1f)
 		{

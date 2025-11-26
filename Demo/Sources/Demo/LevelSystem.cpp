@@ -1,14 +1,15 @@
 #include "LevelSystem.h"
 
 #include <RenderAPI/MeshRendering.h>
+#include <RenderAPI/Colors.h>
 #include <Resources/Resources.h>
 #include <Sprite/Sprite.h>
 
 #include <Demo/Terrain.h>
 #include <Demo/Constants.h>
 
-
 constexpr std::string_view GROUND_SPRITE = "Demo/Assets/Textures/Terrain/tile001.sprite";
+constexpr std::string_view UNDERGROUND_SPRITE = "Demo/Assets/Textures/Terrain/tile015.sprite";
 
 const std::string LEVEL =
 "............................................................................................................................................................................................................................................................................."
@@ -28,20 +29,21 @@ const std::string LEVEL =
 "............................................................................................................................................................................................................................................................................."
 "............................................................................................................................................................................................................................................................................."
 "............................................................................................................................................................................................................................................................................."
-"#################################################..##################################..##############..###################################..##################################..##############..###################################..##################################..####"
-"............................................................................................................................................................................................................................................................................."
-"............................................................................................................................................................................................................................................................................."
-"............................................................................................................................................................................................................................................................................."
-".............................................................................................................................................................................................................................................................................";
+"#######################...########################...################################...##############...#################################...#################################...##############...##################################...######################################"
+"!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+"!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+"!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
+"!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!...!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!";
 
 const std::string_view getSprite(char c)
 {
 	switch (c)
 	{
 		case '#': return GROUND_SPRITE;
+		case '!': return UNDERGROUND_SPRITE;
 		case '.': return "";
 		case '\0': return "";
-		default: MANI_ASSERT(false, "unsupported ground character {}", c); return "";
+		default: /*MANI_ASSERT(false, "unsupported ground character {}", c)*/; return "";
 	}
 }
 
@@ -50,6 +52,7 @@ void addCellType(Mani::ECS::Registry& registry, Mani::ECS::EntityId entityId, ch
 	switch (c)
 	{
 		case '#': registry.add<Ground>(entityId); break;
+		case '!': registry.add<Underground>(entityId); break;
 		case '.': registry.add<Air>(entityId); break;
 		case '\0': break;
 		default: MANI_ASSERT(false, "unsupported ground character {}", c); break;
@@ -58,53 +61,53 @@ void addCellType(Mani::ECS::Registry& registry, Mani::ECS::EntityId entityId, ch
 
 void LevelSystem::onInitialize(Mani::ECS::Registry& registry, Mani::World& world)
 {
-
-	constexpr int width = 269;
-	constexpr int height = 22;
-
 	Terrain& terrain = *registry.addSingle<Terrain>();
-	terrain.grid.width = width;
+	terrain.grid.width = Gameplay::TERRAIN_WIDTH;
 	terrain.grid.origin = Mani::VEC3F::ZERO;
-	terrain.grid.cells.resize(width * height);
-
-	for (int x = 0; x < width; ++x)
-	for (int y = 0; y < height; ++y)
+	terrain.grid.cells.resize(Gameplay::TERRAIN_WIDTH * Gameplay::TERRAIN_HEIGHT);
+	const float halfCellSize = terrain.grid.cellSize * 0.5f;
+	for (int x = 0; x < Gameplay::TERRAIN_WIDTH; ++x)
+	for (int y = 0; y < Gameplay::TERRAIN_HEIGHT; ++y)
 	{
-		int index = y * width + x;
-		const std::string_view spritePath = getSprite(LEVEL[index]);
+		const Mani::Vec2i cellXY{ x, y };
+		Mani::Vec3f position = GridStatics::gridToWorld(cellXY, terrain.grid);
+		position.x += halfCellSize;
+		position.z = Mani::VEC3F::FORWARD.z * Z::TERRAIN; // display them below the 0 layer to make sure they're in the background
+
+		const Mani::SizeT coordinate = GridStatics::worldToGrid(position, terrain.grid);
+
+		int flippedY = (Gameplay::TERRAIN_HEIGHT - 1) - y;
+		int spriteIndex = flippedY * Gameplay::TERRAIN_WIDTH + x;
+		const std::string_view spritePath = getSprite(LEVEL[spriteIndex]);
 		if (spritePath == "")
 		{
+			terrain.grid.cells[coordinate] = Mani::ECS::INVALID_ID;
 			continue;
 		}
 
-		Mani::Resources::loadSync<Mani::Sprite>(registry, spritePath, Mani::GLOBAL_RESOURCE_TAG);
+		Mani::Resources::loadSync<Mani::Sprite>(registry, spritePath, DemoResourceTags::GAME);
 
 		const Mani::ECS::EntityId entityId = registry.create();
-		addCellType(registry, entityId, LEVEL[index]);
+		addCellType(registry, entityId, LEVEL[spriteIndex]);
 
 		Mani::Transform::addTransform(registry, entityId);
-		registry.add<Mani::MeshRendering>(entityId);
-		Mani::SpriteStatics::loadAsyncAndAddSprite(registry, entityId, spritePath, ShaderPaths::SPRITE, Mani::GLOBAL_RESOURCE_TAG);
-		
-		Mani::Position& position = registry.getRef<Mani::Position>(entityId);
-		const int flippedY = height - y;
-		position.value = Mani::Vec3f{
-			static_cast<float>(x),
-			static_cast<float>(flippedY),
-			0.f
-		};
-		position.value += Mani::VEC3F::BACK * 1.f;
+		Mani::MeshRendering& rendering = *registry.add<Mani::MeshRendering>(entityId);
+		Mani::SpriteStatics::loadAsyncAndAddSprite(registry, entityId, spritePath, ShaderPaths::SPRITE, DemoResourceTags::GAME);
+		rendering.shaderParameters[Mani::ShaderNames::MANI_COLOR] = Mani::Colors::WHITE;
 
-		const Mani::SizeT coordinate = GridStatics::worldToGrid(position, terrain.grid);
+		Mani::Position& tilePosition = registry.getRef<Mani::Position>(entityId);
+		tilePosition.value = position;
+
 		terrain.grid.cells[coordinate] = entityId;
 	}
 }
 
 void LevelSystem::onDeinitialize(Mani::ECS::Registry& registry, Mani::World& world)
 {
-	Mani::ECS::View<Terrain> view(registry);
-	for (const auto entityId : view)
+	Terrain& terrain = *registry.getSingle<Terrain>();
+	for (const auto entityId : terrain.grid.cells)
 	{
-		registry.deferDestroy(entityId);
+		registry.destroy(entityId);
 	}
+	registry.removeSingle<Terrain>();
 }
