@@ -12,7 +12,6 @@ struct Grid
 
 namespace GridStatics
 {
-	Mani::SizeT worldToGrid(const Mani::Position& position, const Grid& grid);
 	Mani::SizeT worldToGrid(const Mani::Vec3f& position, const Grid& grid);
 
 	Mani::Vec3f gridToWorld(Mani::SizeT index, const Grid& grid);

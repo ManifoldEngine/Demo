@@ -7,7 +7,7 @@
 #include <Demo/MovementSystem.h>
 #include <Demo/MovementSFXSystem.h>
 #include <Demo/GravitySystem.h>
-#include <Demo/CollistionSystem.h>
+#include <Demo/CollisionSystem.h>
 #include <Demo/SpriteDirectionSystem.h>
 #include <Demo/LevelSystem.h>
 #include <Demo/FollowingCameraSystem.h>
@@ -19,14 +19,14 @@
 #include <Demo/UI/GameSuccessUISystem.h>
 
 using GameSystemsSet = Mani::TypeList<
-	GravitySystem,
 	LevelSystem,
 	EnvironmentSystem,
-	CollisionSystem,
 	PlayerSystem,
 	WinConditionSystem,
 	SpriteDirectionSystem,
 	FollowingCameraSystem,
+	GravitySystem,
+	CollisionSystem,
 	MovementSystem,
 	MovementSFXSystem,
 	AnimStateSystem

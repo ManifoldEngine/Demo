@@ -10,8 +10,3 @@ struct Terrain
 struct Ground { };
 struct Air { };
 struct Underground{};
-
-namespace TerrainStatics
-{
-	const Grid& getGridChecked(const Mani::ECS::Registry& registry);
-}

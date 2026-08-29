@@ -15,19 +15,19 @@ void WinConditionSystem::onInitialize(Mani::ECS::Registry& registry, Mani::World
 
 void WinConditionSystem::tick(Mani::ECS::Registry& registry)
 {
-	const Terrain* terrainPtr = registry.getSingle<Terrain>();
-	MANI_ASSERT(terrainPtr != nullptr, "Terrain is exptected here.");
-	const Terrain& terrain = *terrainPtr;
+	Mani::Ref<Terrain> terrain = registry.findSingle<Terrain>();
+	MANI_ASSERT(terrain.isValid(), "Terrain is exptected here.");
+	
+	const float edge = terrain->grid.cellSize * Gameplay::TERRAIN_WIDTH;
 
-	const float edge = terrain.grid.cellSize * Gameplay::TERRAIN_WIDTH;
-
-	Mani::ECS::View<Player, Mani::Position> view(registry);
-	Mani::parallelFor(view, [&](const auto entityId, size_t threadIndex) 
+	bool hasWon = false;
+	for (const auto [entityId, _, position] : Mani::ECS::View<Player, Mani::Position>(registry))
 	{
-		const Mani::Position& position = registry.getRef<Mani::Position>(entityId);
-		if (position.value.x >= edge)
-		{
-			GameFlow::gameSuccess(registry);
-		}
-	});
+		hasWon |= position.x >= edge;
+	};
+	
+	if (hasWon)
+	{
+		GameFlow::gameSuccess(registry);
+	}
 }

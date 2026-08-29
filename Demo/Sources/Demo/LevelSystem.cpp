@@ -1,15 +1,18 @@
 #include "LevelSystem.h"
 
-#include <RenderAPI/MeshRendering.h>
+#include <RenderAPI/Components/MeshRendering.h>
 #include <RenderAPI/Colors.h>
-#include <Resources/Resources.h>
-#include <Sprite/Sprite.h>
+#include <RenderAPI/Sprite.h>
+#include <RenderAPI/Texture.h>
 
+#include <Resources/Resources.h>
+
+#include <Demo/AppContext.h>
 #include <Demo/Terrain.h>
 #include <Demo/Constants.h>
 
-constexpr std::string_view GROUND_SPRITE = "Demo/Assets/Textures/Terrain/tile001.sprite";
-constexpr std::string_view UNDERGROUND_SPRITE = "Demo/Assets/Textures/Terrain/tile015.sprite";
+constexpr std::string_view GROUND_SPRITE = "Demo/Assets/Textures/Terrain/tile001.png";
+constexpr std::string_view UNDERGROUND_SPRITE = "Demo/Assets/Textures/Terrain/tile015.png";
 
 const std::string LEVEL =
 "............................................................................................................................................................................................................................................................................."
@@ -61,51 +64,52 @@ void addCellType(Mani::ECS::Registry& registry, Mani::ECS::EntityId entityId, ch
 
 void LevelSystem::onInitialize(Mani::ECS::Registry& registry, Mani::World& world)
 {
-	Terrain& terrain = *registry.addSingle<Terrain>();
-	terrain.grid.width = Gameplay::TERRAIN_WIDTH;
-	terrain.grid.origin = Mani::VEC3F::ZERO;
-	terrain.grid.cells.resize(Gameplay::TERRAIN_WIDTH * Gameplay::TERRAIN_HEIGHT);
-	const float halfCellSize = terrain.grid.cellSize * 0.5f;
+	const auto materialId = AppContext::getSpriteMaterialId(registry);
+
+	Mani::Ref<Terrain> terrain = registry.addSingle<Terrain>();
+	terrain->grid.width = Gameplay::TERRAIN_WIDTH;
+	terrain->grid.origin = Mani::VEC3F::ZERO;
+	terrain->grid.cells.resize(Gameplay::TERRAIN_WIDTH * Gameplay::TERRAIN_HEIGHT);
+
+	const float halfCellSize = terrain->grid.cellSize * 0.5f;
 	for (int x = 0; x < Gameplay::TERRAIN_WIDTH; ++x)
 	for (int y = 0; y < Gameplay::TERRAIN_HEIGHT; ++y)
 	{
 		const Mani::Vec2i cellXY{ x, y };
-		Mani::Vec3f position = GridStatics::gridToWorld(cellXY, terrain.grid);
+		Mani::Vec3f position = GridStatics::gridToWorld(cellXY, terrain->grid);
 		position.x += halfCellSize;
 		position.z = Mani::VEC3F::FORWARD.z * Z::TERRAIN; // display them below the 0 layer to make sure they're in the background
 
-		const Mani::SizeT coordinate = GridStatics::worldToGrid(position, terrain.grid);
+		const Mani::SizeT coordinate = GridStatics::worldToGrid(position, terrain->grid);
 
 		int flippedY = (Gameplay::TERRAIN_HEIGHT - 1) - y;
 		int spriteIndex = flippedY * Gameplay::TERRAIN_WIDTH + x;
 		const std::string_view spritePath = getSprite(LEVEL[spriteIndex]);
 		if (spritePath == "")
 		{
-			terrain.grid.cells[coordinate] = Mani::ECS::INVALID_ID;
+			terrain->grid.cells[coordinate] = Mani::ECS::INVALID_ID;
 			continue;
 		}
 
-		Mani::Resources::loadSync<Mani::Sprite>(registry, spritePath, DemoResourceTags::GAME);
+		const auto textureId = Mani::Resources::load<Mani::Texture>(registry, spritePath, DemoResourceTags::GAME);
 
 		const Mani::ECS::EntityId entityId = registry.create();
 		addCellType(registry, entityId, LEVEL[spriteIndex]);
 
-		Mani::Transform::addTransform(registry, entityId);
-		Mani::MeshRendering& rendering = *registry.add<Mani::MeshRendering>(entityId);
-		Mani::SpriteStatics::loadAsyncAndAddSprite(registry, entityId, spritePath, ShaderPaths::SPRITE, DemoResourceTags::GAME);
-		rendering.shaderParameters[Mani::ShaderNames::MANI_COLOR] = Mani::Colors::WHITE;
+		registry.addMany<Mani::Position, Mani::Rotation, Mani::Scale>(entityId);
+		Mani::Sprites::addRendering(registry, entityId, Metrics::TILE_SIZE, textureId, materialId, DemoResourceTags::GAME);
 
-		Mani::Position& tilePosition = registry.getRef<Mani::Position>(entityId);
-		tilePosition.value = position;
+		Mani::Ref<Mani::Position> tilePosition = registry.get<Mani::Position>(entityId);
+		*tilePosition = position;
 
-		terrain.grid.cells[coordinate] = entityId;
+		terrain->grid.cells[coordinate] = entityId;
 	}
 }
 
 void LevelSystem::onDeinitialize(Mani::ECS::Registry& registry, Mani::World& world)
 {
-	Terrain& terrain = *registry.getSingle<Terrain>();
-	for (const auto entityId : terrain.grid.cells)
+	Mani::Ref<Terrain> terrain = registry.getSingle<Terrain>();
+	for (const auto entityId : terrain->grid.cells)
 	{
 		registry.destroy(entityId);
 	}

@@ -1,10 +1,5 @@
 #include "Grid.h"
 
-Mani::SizeT GridStatics::worldToGrid(const Mani::Position& position, const Grid& grid)
-{
-	return worldToGrid(position.value, grid);
-}
-
 Mani::SizeT GridStatics::worldToGrid(const Mani::Vec3f& position, const Grid& grid)
 {
 	const Mani::Vec3f local = position - grid.origin;

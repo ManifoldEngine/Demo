@@ -14,7 +14,7 @@ project (projectName)
 
     files { "%{prj.name}/**.h", "%{prj.name}/**.cpp" }
 
-    links { "Core", "OpenGL", "Camera", "FloatingCamera", "Resources", "RenderAPI", "Inputs", "UI", "Sprite", "Animation", "FMod" }
+    links { "Core", "OpenGL", "Camera", "FloatingCamera", "Resources", "RenderAPI", "Inputs", "UI", "Animation", "FMod" }
 
     includedirs { locations.moduledir .. "/**", "%{prj.name}/Sources" }
 

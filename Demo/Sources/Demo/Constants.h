@@ -4,7 +4,7 @@
 
 namespace ShaderPaths
 {
-	constexpr std::string_view SPRITE = "Demo/Assets/Shaders/sprite.shader";
+	constexpr std::string_view SPRITE = "Engine/Assets/Shaders/sprite.shader";
 }
 
 namespace DemoResourceTags
@@ -19,6 +19,11 @@ namespace Gameplay
 
 	constexpr float GRAVITY_FORCE = 9.8f;
 	constexpr float MINIMUM_VELOCITY = 0.01f;
+}
+
+namespace Metrics
+{
+	constexpr Mani::Vec2f TILE_SIZE = Mani::Vec2f{ 1.f, 1.f };
 }
 
 namespace Z

@@ -6,9 +6,8 @@
 void GravitySystem::tick(Mani::ECS::Registry& registry)
 {
 	Mani::ECS::View<Movement> view(registry);
-	Mani::parallelFor(view, [&](const auto entityId, size_t threadIndex) 
+	Mani::parallelFor(view, [&](const auto entityId, Movement& movement) 
 	{
-		Movement& movement = registry.getRef<Movement>(entityId);
 		movement.force += Mani::VEC3F::DOWN * Gameplay::GRAVITY_FORCE;
 	});
 }
